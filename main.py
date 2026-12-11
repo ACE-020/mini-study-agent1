@@ -1,7 +1,15 @@
 from prompts import new_conversation
-from model import ask_model
+from llm import complete
+# from config import load_config()
+import os
 
 messages=new_conversation()
+# config=load_config()
+config={
+    "api_key":os.environ["LLM_API_KEY"],
+    "base_url":"https://api.deepseek.com",
+    "model":"deepseek-flash",
+}
 
 while True:
     user_text=input("你：")
@@ -13,7 +21,7 @@ while True:
     else:
         messages.append({"role":"user","content":user_text})
 
-    reply=ask_model(messages)
+    reply=complete(config,messages)
     messages.append({"role":"assistant","content":reply})
 
     print(messages)

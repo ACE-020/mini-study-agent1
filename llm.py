@@ -4,7 +4,9 @@ from openai import OpenAI
 def complete(config,messages):
     '''
     complete(config->dict,messages->dict)
+
     参数：
+
     config->{
                 "api_key":XXX,
                 "base_url":XXX,
@@ -14,7 +16,9 @@ def complete(config,messages):
                 "role":XXX,
                 "content":XXX
               }
+
     作用：根据配置调用大模型的API,与大模型通信
+
     返回：string
 
     '''
@@ -27,7 +31,7 @@ def complete(config,messages):
     response = client.chat.completions.create(
         model=config["model"],
         messages=messages,
-        max_tokens=32,
+        max_tokens=32000,
         temperature=0,
         stream=False,
         extra_body={"thinking": {"type": "disabled"}},
