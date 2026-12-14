@@ -3,7 +3,7 @@ from openai import OpenAI
 
 def complete(config,messages):
     '''
-    complete(config->dict,messages->dict)
+    complete(config->dict,messages->list)
 
     参数：
 
@@ -12,11 +12,10 @@ def complete(config,messages):
                 "base_url":XXX,
                 "model":XXX
             }
-    messages->{
-                "role":XXX,
-                "content":XXX
-              }
-
+    messages->[
+                {"role":XXX,"content":XXX},
+                {"role":XXX,"content":XXX},
+              ]
     作用：根据配置调用大模型的API,与大模型通信
 
     返回：string
