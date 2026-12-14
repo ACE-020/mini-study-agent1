@@ -1,15 +1,13 @@
 from prompts import new_conversation
 from llm import complete
-# from config import load_config()
+from config import load_config,ConfigError
 import os
 
 messages=new_conversation()
-# config=load_config()
-config={
-    "api_key":os.environ["LLM_API_KEY"],
-    "base_url":"https://api.deepseek.com",
-    "model":"deepseek-flash",
-}
+try:
+    config=load_config()
+except ConfigError as error: #给ConfigError返回的文字取名为error，并在下面打出来，以得到确定的错误原因
+    raise SystemExit(str(error)) #打印报错后直接退出，不执行下面的
 
 while True:
     user_text=input("你：")

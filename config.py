@@ -31,9 +31,9 @@ class ConfigError(RuntimeError):
 def _read_env(name):
     """读一个环境变量，去掉首尾空白；没设就返回空串。"""
     value = os.environ.get(name, "")
-    if not isinstance(value, str):
+    if not isinstance(value, str): #判断value是否是字符串类型
         return ""
-    return value.strip()
+    return value.strip() #如果是，把前后空格去掉
 
 
 def load_config():
@@ -95,7 +95,7 @@ if __name__ == "__main__":
         print("  [未通过] ", exc)
 
     print("== 2. 缺 API Key 时应报错 ==")
-    old = os.environ.pop(ENV_API_KEY, None)
+    old = os.environ.pop(ENV_API_KEY, None) #把这玩意拿出来给old，如果没有也不要报错，返回None
     try:
         load_config()
         print("  [未通过] 没有 Key 居然没报错")
@@ -111,7 +111,7 @@ if __name__ == "__main__":
     os.environ[ENV_MODEL] = "test-model"
     try:
         config = load_config()
-        assert config["base_url"] == "https://example.com/v1", config["base_url"]
+        assert config["base_url"] == "https://example.com/v1", config["base_url"] #表示断言，如果确实等于就继续，不等于就报错，并抛出逗号后的内容
         assert config["model"] == "test-model"
         print("  [通过] 地址末尾的 / 已去掉:", config["base_url"])
     finally:
