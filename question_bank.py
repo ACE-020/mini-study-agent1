@@ -91,7 +91,7 @@ def save_question(content: str) -> int:
         2
     """
     if not isinstance(content, str) or not content.strip():
-        raise ValueError("题目正文不能为空。")
+        raise ValueError("题目正文必须是非空字符串。")
     with _LOCK:
         path = _bank_path()
         data = _load(path)
