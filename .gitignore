@@ -10,7 +10,7 @@ __pycache__/
 .vscode/
 
 #本地运行数据
-conversation.jsonl
+conversations.jsonl
 data/questions.json
 
 #本地计划表
