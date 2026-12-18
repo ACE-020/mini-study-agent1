@@ -2,6 +2,7 @@ from prompts import new_conversation
 from llm import complete
 from config import load_config,ConfigError
 import os
+from conversation_log import save_conversation
 
 messages=new_conversation()
 try:
@@ -12,6 +13,7 @@ except ConfigError as error: #给ConfigError返回的文字取名为error，并�
 while True:
     user_text=input("你：")
     if user_text=='/exit':
+        save_conversation(messages)
         break
     elif user_text=='':
         print("消息不能为空！")
@@ -22,4 +24,4 @@ while True:
     reply=complete(config,messages)
     messages.append({"role":"assistant","content":reply})
 
-    print(messages)
+    print(reply)
