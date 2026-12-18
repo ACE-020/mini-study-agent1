@@ -1,0 +1,17 @@
+#python虚拟环境
+.venv/
+.venv-win/
+
+#python缓存
+__pycache__/
+*.pyc
+
+#编辑器配置
+.vscode/
+
+#本地运行数据
+conversations.jsonl
+data/questions.json
+
+#本地计划表
+知错结题执行表.xlsx
