@@ -6,7 +6,7 @@ def save_conversation(messages):
     在准备保存本轮对话时，调用此函数。
     
     输入：messages:list，形如[{"role":"assistant","content":"..."},{...}]
-    输出：无
+    输出：一份名为conversations.jsonl的文件，在.gitignore中。pr时不要把测试文件放进去。
     """
     record={
         "time":datetime.now().isoformat(timespec="seconds"),
