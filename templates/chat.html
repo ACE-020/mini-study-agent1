@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>聊天页面</title>
+</head>
+<body>
+    <div id="msgList"></div>
+    <input id="chatInput" placeholder="输入消息">
+    <button id="sendBtn">发送</button>
+    <div id="bankList"></div>
+
+    <script>
+        document
+.addEventListener("DOMContentLoaded", function () {
+            let tempBank = [];
+            const msgList = document.getElementById('msgList');
+            const bankList = document.getElementById('bankList');
+            const chatInput = document.getElementById('chatInput');
+            const sendBtn = document.getElementById('sendBtn');
+
+            function renderBank() {
+                bankList
+.innerHTML = '';
+                tempBank
+.forEach((text, idx) => {
+                    const p = document.createElement('p');
+                    p
+.innerText = `${idx + 1}. ${text}`;
+                    bankList
+.appendChild(p);
+                });
+            }
+
+            function appendMessage(role, text) {
+                const wrap = document.createElement('div');
+                wrap
+.style.margin = '8px 0';
+                wrap
+.style.padding = '8px';
+                wrap
+.style.borderRadius = '6px';
+                wrap
+.style.background = role === 'user' ? '#e6f2ff' : '#f0f0f0';
+
+                const contentSpan = document.createElement('span');
+                contentSpan
+.innerText = text;
+
+                const saveBtn = document.createElement('button');
+                saveBtn
+.innerText = '存为题目';
+                saveBtn
+.style.marginLeft = '12px';
+                saveBtn
+.onclick = () => {
+                    tempBank
+.push(text);
+                    renderBank();
+                };
+
+                wrap
+.appendChild(contentSpan);
+                wrap
+.appendChild(saveBtn);
+                msgList
+.appendChild(wrap);
+                msgList
+.scrollTop = msgList.scrollHeight;
+            }
+
+            function sendMsg() {
+                const content = chatInput.value.trim();
+                if (!content) return;
+                chatInput
+.value = '';
+                appendMessage('user', content);
+                setTimeout(() => {
+                    appendMessage('ai', '这是示例回复：' + content);
+                }, 300);
+            }
+
+            sendBtn
+.onclick = sendMsg;
+            chatInput
+.onkeydown = (e) => {
+                if (e.key === 'Enter') {
+                    sendMsg();
+                }
+            };
+            renderBank();
+        })
+    </script>
+</body>
+</html>
