@@ -11,8 +11,9 @@
     <div id="bankList"></div>
 
     <script>
-        document
+        document //浏览器提供的对象，表示当前网页文档
 .addEventListener("DOMContentLoaded", function () {
+    //^注册事件监听器  ^HTML文档解析完成的事件
             let tempBank = [];
             const msgList = document.getElementById('msgList');
             const bankList = document.getElementById('bankList');
@@ -20,15 +21,12 @@
             const sendBtn = document.getElementById('sendBtn');
 
             function renderBank() {
-                bankList
-.innerHTML = '';
-                tempBank
-.forEach((text, idx) => {
+                bankList.innerHTML = '';
+
+                tempBank.forEach((text, idx) => {
                     const p = document.createElement('p');
-                    p
-.innerText = `${idx + 1}. ${text}`;
-                    bankList
-.appendChild(p);
+                    p.innerText = `${idx + 1}. ${text}`;
+                    bankList.appendChild(p);
                 });
             }
 
