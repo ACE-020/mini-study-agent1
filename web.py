@@ -1,4 +1,4 @@
-from flask import Flask,request
+from flask import Flask,request,render_template
 from question_bank import save_question,list_questions
 from prompts import new_conversation
 from llm import complete
@@ -8,9 +8,8 @@ app=Flask(__name__)
 
 @app.get("/")
 def index():
-    "临时主界面"
-    print("start!")
-    return "Hello World!"
+    "进入主界面"
+    return render_template("chat.html")
 
 @app.get("/api/questions")
 def list_mistakes():
