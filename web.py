@@ -1,8 +1,7 @@
 from flask import Flask,request,render_template
-from question_bank import save_question,list_questions
-from prompts import new_conversation
-from llm import complete
-from config import load_config,ConfigError
+from question_bank import save_question,list_questions,QuestionNotFoundError
+from config import ConfigError
+from study import run_turn
 
 app=Flask(__name__)
 
@@ -74,13 +73,15 @@ def chat():
     系统提示词由后台添加，前端无需提供。
     """
     data=request.get_json()
-    messages=new_conversation()+data["messages"]
+    messages=data["messages"]
+
     try:
-        config=load_config()
+        reply=run_turn(messages)
     except ConfigError:
         return {"error":"请检查后台模型配置"},500
+    except QuestionNotFoundError as error:
+        return {"error":str(error)},404
 
-    reply=complete(config,messages)
     return {"reply":reply}
 
 if __name__=="__main__":
