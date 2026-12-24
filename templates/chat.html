@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>知错 · 学习助手</title>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [["$", "$"], ["\\(", "\\)"]],
+                displayMath: [["$$", "$$"], ["\\[", "\\]"]],
+                processEscapes: true
+            },
+            svg: { fontCache: "global" }
+        };
+    </script>
+    <!-- 独立提交版从 CDN 加载 MathJax，E 只需要提交这一个模板文件；首次显示公式时需要联网。 -->
+    <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+    <style>
+        :root {
+            --bg: #f4f6fb;
+            --panel: #ffffff;
+            --text: #1f2937;
+            --muted: #6b7280;
+            --border: #e5e7eb;
+            --primary: #4f46e5;
+            --primary-dark: #4338ca;
+            --danger: #b91c1c;
+            --success: #047857;
+        }
+
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: var(--text);
+            font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+            background:
+                radial-gradient(circle at 8% 0%, #e0e7ff 0, transparent 36%),
+                radial-gradient(circle at 100% 100%, #dbeafe 0, transparent 34%),
+                var(--bg);
+        }
+
+        button, input { font: inherit; }
+
+        .app {
+            width: min(1180px, calc(100% - 32px));
+            margin: 0 auto;
+            padding: 22px 0 26px;
+        }
+
+        .topbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+            padding: 0 4px;
+        }
+
+        .brand h1 {
+            margin: 0;
+            font-size: 25px;
+            letter-spacing: 0.5px;
+        }
+
+        .brand p {
+            margin: 6px 0 0;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--panel);
+            color: var(--muted);
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        .badge::before {
+            content: "";
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #9ca3af;
+        }
+
+        .badge-ok { color: var(--success); border-color: #a7f3d0; background: #ecfdf5; }
+        .badge-ok::before { background: #10b981; }
+        .badge-error { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
+        .badge-error::before { background: #ef4444; }
+
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1.5fr) minmax(290px, 0.85fr);
+            gap: 18px;
+            align-items: stretch;
+            height: calc(100vh - 132px);
+            min-height: 560px;
+            max-height: 900px;
+        }
+
+        .panel {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            overflow: hidden;
+            background: var(--panel);
+            border: 1px solid rgba(229, 231, 235, 0.9);
+            border-radius: 20px;
+            box-shadow: 0 18px 45px rgba(79, 70, 229, 0.08);
+        }
+
+        .panel-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex: none;
+            padding: 17px 22px;
+            border-bottom: 1px solid var(--border);
+            background: #ffffff;
+        }
+
+        .panel-head h2 {
+            margin: 0;
+            font-size: 16px;
+        }
+
+        .hint {
+            color: var(--muted);
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        .messages {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            overflow-y: auto;
+            padding: 22px;
+            scroll-behavior: smooth;
+            background: linear-gradient(180deg, #fbfcff 0%, #f8fafc 100%);
+        }
+
+        .empty {
+            margin: auto;
+            padding: 20px;
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.9;
+            text-align: center;
+        }
+
+        .empty strong {
+            display: inline-block;
+            margin-bottom: 4px;
+            color: #374151;
+            font-size: 16px;
+        }
+
+        .message {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-width: 88%;
+            flex: none;
+        }
+
+        .message.user { align-self: flex-end; align-items: flex-end; }
+        .message.assistant { align-self: flex-start; align-items: flex-start; }
+
+        .message-label {
+            padding: 0 4px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .bubble {
+            padding: 12px 15px;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            line-height: 1.72;
+            font-size: 15px;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+        }
+
+        .message.user .bubble {
+            color: #ffffff;
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            border-color: transparent;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.assistant .bubble {
+            color: var(--text);
+            background: #ffffff;
+            border-bottom-left-radius: 4px;
+        }
+
+        .bubble mjx-container[jax="SVG"][display="true"],
+        .bank-content mjx-container[jax="SVG"][display="true"] {
+            max-width: 100%;
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+
+        .pending .bubble {
+            color: var(--muted);
+            animation: pulse 1.3s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.55; }
+            50% { opacity: 1; }
+        }
+
+        .save-btn {
+            align-self: flex-start;
+            padding: 5px 11px;
+            border: 1px solid #c7d2fe;
+            border-radius: 999px;
+            background: #ffffff;
+            color: var(--primary-dark);
+            font-size: 12px;
+            line-height: 1.4;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+        }
+
+        .message.user .save-btn { align-self: flex-end; }
+
+        .save-btn:hover:not(:disabled) {
+            background: #eef2ff;
+            border-color: #a5b4fc;
+            transform: translateY(-1px);
+        }
+
+        .save-btn:disabled { cursor: default; opacity: 0.75; }
+
+        .save-btn.saved {
+            color: var(--success);
+            border-color: #a7f3d0;
+            background: #ecfdf5;
+            opacity: 1;
+        }
+
+        .notice {
+            flex: none;
+            margin: 0 18px 10px;
+            padding: 10px 13px;
+            border-radius: 10px;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .notice.error {
+            color: var(--danger);
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+        }
+
+        .notice.success {
+            color: var(--success);
+            background: #ecfdf5;
+            border: 1px solid #a7f3d0;
+        }
+
+        .composer {
+            display: flex;
+            flex: none;
+            gap: 10px;
+            padding: 16px 20px 20px;
+            border-top: 1px solid var(--border);
+            background: #ffffff;
+        }
+
+        #chatInput {
+            flex: 1;
+            min-width: 0;
+            padding: 12px 14px;
+            border: 1px solid #d1d5db;
+            border-radius: 12px;
+            outline: none;
+            color: var(--text);
+            background: #ffffff;
+            font-size: 15px;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        #chatInput:focus {
+            border-color: #818cf8;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+        }
+
+        #chatInput:disabled { color: #9ca3af; background: #f3f4f6; }
+
+        #sendBtn {
+            flex: none;
+            min-width: 84px;
+            padding: 0 20px;
+            border: none;
+            border-radius: 12px;
+            color: #ffffff;
+            background: var(--primary);
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s ease, transform 0.15s ease;
+        }
+
+        #sendBtn:hover:not(:disabled) { background: var(--primary-dark); transform: translateY(-1px); }
+        #sendBtn:disabled { background: #c7d2fe; cursor: not-allowed; }
+
+        .bank-head { align-items: flex-start; }
+
+        .bank-status {
+            margin: 5px 0 0;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .icon-btn {
+            flex: none;
+            padding: 6px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 9px;
+            color: #4b5563;
+            background: #ffffff;
+            font-size: 12px;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+
+        .icon-btn:hover:not(:disabled) { border-color: #a5b4fc; background: #f5f3ff; color: var(--primary-dark); }
+        .icon-btn:disabled { cursor: wait; opacity: 0.6; }
+
+        .bank-list {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin: 0;
+            padding: 16px 18px 20px;
+            overflow-y: auto;
+            list-style: none;
+        }
+
+        .bank-empty {
+            margin: 18px 4px;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.8;
+            text-align: center;
+        }
+
+        .bank-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 12px 14px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: #ffffff;
+            box-shadow: 0 4px 13px rgba(15, 23, 42, 0.04);
+        }
+
+        .bank-id {
+            flex: none;
+            padding: 2px 8px;
+            border-radius: 8px;
+            color: var(--primary-dark);
+            background: #eef2ff;
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1.5;
+        }
+
+        .bank-content {
+            margin: 0;
+            color: #374151;
+            font-size: 14px;
+            line-height: 1.65;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .footer-note {
+            margin: 14px 0 0;
+            color: var(--muted);
+            font-size: 12px;
+            text-align: center;
+        }
+
+        @media (max-width: 850px) {
+            .app { width: min(100% - 20px, 1180px); padding-top: 14px; }
+            .brand h1 { font-size: 21px; }
+            .layout {
+                grid-template-columns: 1fr;
+                height: auto;
+                min-height: 0;
+                max-height: none;
+            }
+            .chat-panel { height: min(72vh, 620px); min-height: 430px; }
+            .bank-panel { max-height: 420px; min-height: 220px; }
+            .messages { padding: 16px; }
+            .message { max-width: 94%; }
+            .panel-head { padding: 14px 16px; }
+            .composer { padding: 12px 14px 14px; }
+            .notice { margin-left: 12px; margin-right: 12px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+    <header class="topbar">
+        <div class="brand">
+            <h1>知错 · 学习助手</h1>
+            <p>数学错题练习 · 和 AI 助教一起把不会的题弄懂</p>
+        </div>
+        <span id="connectionBadge" class="badge" role="status">正在连接后端…</span>
+    </header>
+
+    <main class="layout">
+        <section class="panel chat-panel" aria-label="对话区">
+            <div class="panel-head">
+                <h2>和 AI 助教聊天</h2>
+                <span class="hint">按 Enter 发送</span>
+            </div>
+
+            <div id="msgList" class="messages" aria-live="polite">
+                <div id="emptyChat" class="empty">
+                    <strong>有什么数学题想问？</strong><br>
+                    例如：“讲解怎样对 (2x+1)³ 求导”<br>
+                    每条消息旁都可以“存为题目”。
+                </div>
+            </div>
+
+            <div id="notice" class="notice" role="alert" hidden></div>
+
+            <form id="chatForm" class="composer">
+                <input id="chatInput" type="text" placeholder="输入你想问的数学题…"
+                       autocomplete="off" maxlength="2000" aria-label="聊天输入框">
+                <button id="sendBtn" type="submit">发送</button>
+            </form>
+        </section>
+
+        <aside class="panel bank-panel" aria-label="题库">
+            <div class="panel-head bank-head">
+                <div>
+                    <h2>我的题库</h2>
+                    <p id="bankStatus" class="bank-status" role="status">正在加载…</p>
+                </div>
+                <button id="refreshBtn" class="icon-btn" type="button">刷新</button>
+            </div>
+            <ul id="bankList" class="bank-list" aria-label="已保存的题目"></ul>
+        </aside>
+    </main>
+
+    <p class="footer-note">题库保存在本地，刷新或重启后仍会保留。</p>
+</div>
+
+<script>
+(() => {
+    "use strict";
+
+    const msgList = document.getElementById("msgList");
+    const emptyChat = document.getElementById("emptyChat");
+    const chatForm = document.getElementById("chatForm");
+    const chatInput = document.getElementById("chatInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const notice = document.getElementById("notice");
+    const bankList = document.getElementById("bankList");
+    const bankStatus = document.getElementById("bankStatus");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const connectionBadge = document.getElementById("connectionBadge");
+
+    // 只保存 user / assistant 消息，系统提示词由后端 new_conversation() 统一添加。
+    const state = { messages: [], sending: false };
+    let composing = false;
+    const STORAGE_KEY = "mini-study-chat-messages-v1";
+
+    // MathJax 的排版是异步的。排一个队列，避免多条消息同时到达时互相抢占。
+    let mathQueue = Promise.resolve();
+
+    function typesetMath(element) {
+        if (!window.MathJax || typeof window.MathJax.typesetPromise !== "function") {
+            return Promise.resolve();
+        }
+        mathQueue = mathQueue
+            .then(async () => {
+                if (window.MathJax.startup && window.MathJax.startup.promise) {
+                    await window.MathJax.startup.promise;
+                }
+                await window.MathJax.typesetPromise([element]);
+            })
+            .catch((error) => {
+                // 某条公式写错不应让整页崩掉，保留原始文本显示即可。
+                console.warn("公式渲染失败：", error);
+            });
+        return mathQueue;
+    }
+
+    function saveMessages() {
+        try {
+            // sessionStorage 只留在当前标签页：刷新不丢，关闭标签页后清空。
+            sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state.messages));
+        } catch (error) {
+            console.warn("聊天记录保存到浏览器失败：", error);
+        }
+    }
+
+    function restoreMessages() {
+        let saved;
+        try {
+            saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || "[]");
+        } catch (error) {
+            console.warn("读取已保存的聊天记录失败：", error);
+            return;
+        }
+        if (!Array.isArray(saved)) return;
+
+        state.messages = saved
+            .filter((message) =>
+                message &&
+                (message.role === "user" || message.role === "assistant") &&
+                typeof message.content === "string" &&
+                message.content.trim()
+            )
+            .map((message) => ({ role: message.role, content: message.content }));
+
+        state.messages.forEach((message) => {
+            appendMessage(message.role, message.content);
+        });
+    }
+
+    function setConnection(connected) {
+        connectionBadge.textContent = connected ? "后端已连接" : "后端未连接";
+        connectionBadge.className = "badge " + (connected ? "badge-ok" : "badge-error");
+    }
+
+    function showNotice(message, type = "error") {
+        if (!message) {
+            notice.hidden = true;
+            notice.textContent = "";
+            notice.className = "notice";
+            return;
+        }
+        notice.textContent = message;
+        notice.className = "notice " + type;
+        notice.hidden = false;
+    }
+
+    async function requestJson(url, options = {}) {
+        let response;
+        try {
+            response = await fetch(url, options);
+        } catch (networkError) {
+            const error = new Error("无法连接后端服务，请确认 python web.py 仍在运行");
+            error.isNetworkError = true;
+            throw error;
+        }
+
+        const text = await response.text();
+        let data = null;
+        try {
+            data = text ? JSON.parse(text) : null;
+        } catch (parseError) {
+            data = null;
+        }
+
+        if (!response.ok) {
+            const detail = data && typeof data.error === "string" && data.error
+                ? data.error
+                : "请求失败（HTTP " + response.status + "）";
+            const error = new Error(detail);
+            error.status = response.status;
+            throw error;
+        }
+
+        if (data === null) {
+            throw new Error("后端返回的不是有效的 JSON");
+        }
+        return data;
+    }
+
+    function scrollToBottom() {
+        msgList.scrollTop = msgList.scrollHeight;
+    }
+
+    function appendMessage(role, text) {
+        emptyChat.hidden = true;
+
+        const item = document.createElement("article");
+        item.className = "message " + role;
+
+        const label = document.createElement("div");
+        label.className = "message-label";
+        label.textContent = role === "user" ? "你" : "AI 助教";
+
+        const bubble = document.createElement("div");
+        bubble.className = "bubble";
+        bubble.textContent = text;
+
+        const saveBtn = document.createElement("button");
+        saveBtn.type = "button";
+        saveBtn.className = "save-btn";
+        saveBtn.textContent = "存为题目";
+        saveBtn.title = "把这条消息的完整原文存入题库";
+        saveBtn.addEventListener("click", () => saveQuestion(text, saveBtn));
+
+        item.append(label, bubble, saveBtn);
+        msgList.appendChild(item);
+        scrollToBottom();
+        typesetMath(item).then(scrollToBottom);
+        return item;
+    }
+
+    function appendPending() {
+        const item = document.createElement("div");
+        item.className = "message assistant pending";
+
+        const label = document.createElement("div");
+        label.className = "message-label";
+        label.textContent = "AI 助教";
+
+        const bubble = document.createElement("div");
+        bubble.className = "bubble";
+        bubble.textContent = "正在思考…";
+
+        item.append(label, bubble);
+        msgList.appendChild(item);
+        scrollToBottom();
+        return item;
+    }
+
+    function setComposerBusy(busy) {
+        chatInput.disabled = busy;
+        sendBtn.disabled = busy;
+        sendBtn.textContent = busy ? "等待回复…" : "发送";
+    }
+
+    async function sendMessage() {
+        if (state.sending) return;
+
+        const content = chatInput.value.trim();
+        if (!content) {
+            chatInput.focus();
+            return;
+        }
+
+        showNotice("");
+        state.sending = true;
+        setComposerBusy(true);
+        chatInput.value = "";
+
+        state.messages.push({ role: "user", content: content });
+        const userElement = appendMessage("user", content);
+        const pendingElement = appendPending();
+
+        try {
+            const data = await requestJson("/api/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                // 发送当前页面中的全部历史（包含本轮输入），不要把系统提示词或密钥发给后端。
+                body: JSON.stringify({ messages: state.messages })
+            });
+
+            if (!data || typeof data.reply !== "string" || !data.reply.trim()) {
+                throw new Error("模型没有返回内容，请重试");
+            }
+
+            pendingElement.remove();
+            state.messages.push({ role: "assistant", content: data.reply });
+            appendMessage("assistant", data.reply);
+            saveMessages();
+            setConnection(true);
+        } catch (error) {
+            // 本轮失败：撤销这条未得到回复的用户消息，恢复输入框，避免下一轮携带不完整的对话。
+            pendingElement.remove();
+            state.messages.pop();
+            userElement.remove();
+            chatInput.value = content;
+            if (state.messages.length === 0) emptyChat.hidden = false;
+
+            showNotice("发送失败：" + error.message +
+                (error.isNetworkError ? "" : "。请查看后端终端的报错信息。"));
+            if (error.isNetworkError) setConnection(false);
+        } finally {
+            state.sending = false;
+            setComposerBusy(false);
+            chatInput.focus();
+            scrollToBottom();
+        }
+    }
+
+    function renderQuestions(questions) {
+        bankList.replaceChildren();
+
+        if (questions.length === 0) {
+            const emptyItem = document.createElement("li");
+            emptyItem.className = "bank-empty";
+            emptyItem.textContent = "题库还是空的。在聊天消息旁点击“存为题目”，它会出现在这里。";
+            bankList.appendChild(emptyItem);
+            return;
+        }
+
+        questions.forEach((question) => {
+            const item = document.createElement("li");
+            item.className = "bank-item";
+            item.dataset.questionId = String(question.id);
+
+            const idBadge = document.createElement("span");
+            idBadge.className = "bank-id";
+            idBadge.textContent = "#" + question.id;
+
+            const content = document.createElement("p");
+            content.className = "bank-content";
+            content.textContent = question.content;
+
+            item.append(idBadge, content);
+            bankList.appendChild(item);
+        });
+
+        typesetMath(bankList);
+    }
+
+    async function loadQuestions() {
+        refreshBtn.disabled = true;
+        bankStatus.textContent = "正在加载…";
+
+        try {
+            const questions = await requestJson("/api/questions", { cache: "no-store" });
+            if (!Array.isArray(questions)) {
+                throw new Error("题库数据格式不正确");
+            }
+
+            renderQuestions(questions);
+            bankStatus.textContent = questions.length > 0
+                ? "共 " + questions.length + " 道题"
+                : "还没有题目";
+            setConnection(true);
+        } catch (error) {
+            bankList.replaceChildren();
+            bankStatus.textContent = "加载失败：" + error.message;
+            if (error.isNetworkError) setConnection(false);
+        } finally {
+            refreshBtn.disabled = false;
+        }
+    }
+
+    async function saveQuestion(text, button) {
+        if (button.disabled) return;
+
+        const originalText = button.textContent;
+        button.disabled = true;
+        button.textContent = "保存中…";
+        showNotice("");
+
+        try {
+            const result = await requestJson("/api/questions", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ content: text })
+            });
+
+            if (!result || typeof result.id !== "number") {
+                throw new Error("后端没有返回题目编号");
+            }
+
+            button.classList.add("saved");
+            button.textContent = "已存入题库 #" + result.id;
+            showNotice("已存入题库，编号 #" + result.id + "。", "success");
+            setConnection(true);
+
+            // 保存成功后重新从后端读取列表，确保显示的是真正持久化的数据。
+            await loadQuestions();
+        } catch (error) {
+            button.disabled = false;
+            button.textContent = originalText;
+            showNotice("保存失败：" + error.message +
+                (error.isNetworkError ? "" : "。请查看后端终端的报错信息。"));
+            if (error.isNetworkError) setConnection(false);
+        }
+    }
+
+    chatForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        sendMessage();
+    });
+
+    // 中文输入法选字时按 Enter 是在确认候选词，不应发送消息。
+    chatInput.addEventListener("compositionstart", () => { composing = true; });
+    chatInput.addEventListener("compositionend", () => { composing = false; });
+    chatInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && (event.isComposing || composing || event.keyCode === 229)) {
+            event.preventDefault();
+        }
+    });
+
+    refreshBtn.addEventListener("click", loadQuestions);
+
+    function init() {
+        restoreMessages();
+        loadQuestions();
+        chatInput.focus();
+    }
+
+    // defer 的 MathJax 脚本会在 DOMContentLoaded 之前执行完，等它就绪后再加载题库并排版公式。
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init, { once: true });
+    } else {
+        init();
+    }
+})();
+</script>
+</body>
+</html>
