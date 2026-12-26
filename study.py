@@ -22,8 +22,15 @@ def build_model_messages(messages):
 
         if message.get("question_ids"): #不存在返回None，同时可处理空列表     
             question_id=message["question_ids"][0] #question_ids:list
-            question_content=get_question(question_id)["content"]
-            content="引用题目："+question_content+"\n用户："+content
+
+            question=get_question(question_id)
+
+            text=f"引用题目：{question['content']}"
+
+            if question["error_reason"]:
+                text+=f"\n错因：{question['error_reason']}"
+
+            content=f"{text}\n用户：{content}"
 
         model_messages.append({"role":role,"content":content})
     return model_messages

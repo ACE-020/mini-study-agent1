@@ -1,5 +1,5 @@
 from flask import Flask,request,render_template
-from question_bank import save_question,list_questions,QuestionNotFoundError
+from question_bank import save_question,list_questions,update_question,QuestionNotFoundError
 from config import ConfigError
 from study import run_turn
 
@@ -45,7 +45,33 @@ def save_mistake():
     id 为题库生成的题目编号。
     """
     data=request.get_json()
-    return {"id":save_question(data["content"])}
+    try:
+        question_id=save_question(**data)
+    except ValueError as error:
+        return {"error":str(error)},400
+    return {"id":question_id} #字典解包dictionary unpacking，把data拆开成函数参数，如content="...",...
+
+@app.patch("/api/questions/<int:question_id>") #<>表明这一段是变量；int匹配整数并转换为python的int
+def edit_mistake(question_id): #接收flask传入的参数
+    """
+    修改用户修改的题目字段
+    
+    请求方法：PATCH
+    请求路径：/api/questions/<id>
+    
+    请求体：
+    {"error_reason":"..."}
+
+    返回值：
+    修改后的完整题目字典
+    """
+    changes=request.get_json()
+    try:
+        return update_question(question_id,changes)
+    except QuestionNotFoundError as error:
+        return {"error":str(error)},404
+    except ValueError as error:
+        return {"error":str(error)},400
 
 @app.post("/api/chat")
 def chat():
