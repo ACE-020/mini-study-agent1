@@ -545,10 +545,21 @@
                 typeof message.content === "string" &&
                 message.content.trim()
             )
-            .map((message) => ({ role: message.role, content: message.content }));
+            .map((message) => {
+                const isCollected = Number.isInteger(message.questionId) &&
+                    message.questionId > 0 &&
+                    message.isCollected === true;
+                return {
+                    role: message.role,
+                    content: message.content,
+                    // 旧版缓存没有这两个字段，恢复后按“尚未存入题库”处理。
+                    questionId: isCollected ? message.questionId : null,
+                    isCollected: isCollected
+                };
+            });
 
         state.messages.forEach((message) => {
-            appendMessage(message.role, message.content);
+            appendMessage(message);
         });
     }
 
@@ -606,26 +617,37 @@
         msgList.scrollTop = msgList.scrollHeight;
     }
 
-    function appendMessage(role, text) {
+    function markSaved(button, questionId) {
+        button.classList.add("saved");
+        button.disabled = true;
+        button.textContent = "已存入题库 #" + questionId;
+        button.title = "这条消息已经存入题库，不会重复保存";
+    }
+
+    function appendMessage(message) {
         emptyChat.hidden = true;
 
         const item = document.createElement("article");
-        item.className = "message " + role;
+        item.className = "message " + message.role;
 
         const label = document.createElement("div");
         label.className = "message-label";
-        label.textContent = role === "user" ? "你" : "AI 助教";
+        label.textContent = message.role === "user" ? "你" : "AI 助教";
 
         const bubble = document.createElement("div");
         bubble.className = "bubble";
-        bubble.textContent = text;
+        bubble.textContent = message.content;
 
         const saveBtn = document.createElement("button");
         saveBtn.type = "button";
         saveBtn.className = "save-btn";
         saveBtn.textContent = "存为题目";
         saveBtn.title = "把这条消息的完整原文存入题库";
-        saveBtn.addEventListener("click", () => saveQuestion(text, saveBtn));
+        saveBtn.addEventListener("click", () => saveQuestion(message, saveBtn));
+        if (message.isCollected && message.questionId !== null) {
+            // 刷新后恢复“已存入题库 #编号”，按钮保持禁用，不能重复保存。
+            markSaved(saveBtn, message.questionId);
+        }
 
         item.append(label, bubble, saveBtn);
         msgList.appendChild(item);
@@ -672,8 +694,14 @@
         setComposerBusy(true);
         chatInput.value = "";
 
-        state.messages.push({ role: "user", content: content });
-        const userElement = appendMessage("user", content);
+        const userMessage = {
+            role: "user",
+            content: content,
+            questionId: null,
+            isCollected: false
+        };
+        state.messages.push(userMessage);
+        const userElement = appendMessage(userMessage);
         const pendingElement = appendPending();
 
         try {
@@ -681,7 +709,13 @@
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 // 发送当前页面中的全部历史（包含本轮输入），不要把系统提示词或密钥发给后端。
-                body: JSON.stringify({ messages: state.messages })
+                // questionId、isCollected 只是浏览器里用于恢复按钮状态的字段，不发给后端。
+                body: JSON.stringify({
+                    messages: state.messages.map((message) => ({
+                        role: message.role,
+                        content: message.content
+                    }))
+                })
             });
 
             if (!data || typeof data.reply !== "string" || !data.reply.trim()) {
@@ -689,8 +723,14 @@
             }
 
             pendingElement.remove();
-            state.messages.push({ role: "assistant", content: data.reply });
-            appendMessage("assistant", data.reply);
+            const assistantMessage = {
+                role: "assistant",
+                content: data.reply,
+                questionId: null,
+                isCollected: false
+            };
+            state.messages.push(assistantMessage);
+            appendMessage(assistantMessage);
             saveMessages();
             setConnection(true);
         } catch (error) {
@@ -767,8 +807,8 @@
         }
     }
 
-    async function saveQuestion(text, button) {
-        if (button.disabled) return;
+    async function saveQuestion(message, button) {
+        if (button.disabled || message.isCollected) return;
 
         const originalText = button.textContent;
         button.disabled = true;
@@ -779,15 +819,18 @@
             const result = await requestJson("/api/questions", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ content: text })
+                body: JSON.stringify({ content: message.content })
             });
 
             if (!result || typeof result.id !== "number") {
                 throw new Error("后端没有返回题目编号");
             }
 
-            button.classList.add("saved");
-            button.textContent = "已存入题库 #" + result.id;
+            // 后端确认保存成功后，把收录状态和题号同时写回消息并持久化到 sessionStorage。
+            message.questionId = result.id;
+            message.isCollected = true;
+            markSaved(button, result.id);
+            saveMessages();
             showNotice("已存入题库，编号 #" + result.id + "。", "success");
             setConnection(true);
 
