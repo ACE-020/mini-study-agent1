@@ -1,4 +1,4 @@
-"""成员A 负责的模块：本地题库（第二阶段第 2 周，题目卡片版）。
+"""成员A 负责的模块：本地题库与当前对话（第二阶段，含第 2 周题目卡片与第 3 周对话恢复）。
 
 对外接口（供成员D 的网页后台调用）：
     save_question(content, *, wrong_answer=None, error_reason=None, knowledge_points=None,
@@ -6,10 +6,16 @@
         保存一道题目，返回新编号。仍可只传正文。知识点未填时存为空列表。
     get_question(question_id: int) -> dict
         按编号读取完整题目（未收录的题目也能按编号读到）。
+    get_questions(question_ids: list) -> list
+        按传入编号的顺序读取一组完整题目（包含未收录的）。
     update_question(question_id: int, changes: dict) -> dict
         按编号只更新 changes 里给出的字段，返回修改后的完整记录。
     list_questions() -> list
         只返回已收录（is_collected 为 True）的题目，空题库返回 []。
+    save_current_conversation(messages: list) -> None
+        保存当前对话（整段覆盖），供重新打开网页时恢复。
+    load_current_conversation() -> list
+        读取当前对话的消息列表，首次打开返回 []。
 
 一道题目包含八个字段：
     {
@@ -23,9 +29,13 @@
       "is_collected": true                             # 是否收录；false 不会出现在题库列表里
     }
 
-存储：本文件所在目录下的 data/questions.json，程序重启后仍能读回。
-      上周只存了 id 和 content 的旧记录，读取时自动补齐默认字段，并按“已收录”处理。
-自测时可用环境变量 QUESTION_BANK_PATH 临时指定另一个文件，避免污染真实题库。
+存储：
+- 题库：本文件所在目录下的 data/questions.json，程序重启后仍能读回。
+  第 1 周只存了 id 和 content 的旧记录，读取时自动补齐默认字段，并按“已收录”处理。
+- 当前对话：本文件所在目录下的 data/current_conversation.json（与题库文件分开，
+  也与 conversation_log.py 追加写入的测试日志 conversations.jsonl 分开）。
+自测时可用环境变量 QUESTION_BANK_PATH / CURRENT_CONVERSATION_PATH 临时指定另外的文件，
+避免污染真实数据。
 """
 
 import json
@@ -37,6 +47,9 @@ import threading
 # 题库文件默认放在项目根目录的 data/ 下，和本文件同级，不依赖启动时的当前目录。
 PROJECT_ROOT = Path(__file__).resolve().parent
 DEFAULT_BANK_PATH = PROJECT_ROOT / "data" / "questions.json"
+
+# 当前对话单独存一个文件，和题库、测试日志都不混在一起。
+DEFAULT_CONVERSATION_PATH = PROJECT_ROOT / "data" / "current_conversation.json"
 
 # 同一进程内可能有多个请求同时读写（网页后台是多线程），用锁保证排队进行。
 _LOCK = threading.RLock()
@@ -55,6 +68,9 @@ EDITABLE_FIELDS = (
 
 # 可为空（None）的文字字段。
 TEXT_FIELDS = ("wrong_answer", "error_reason", "source")
+
+# 一条对话消息允许出现的字段：role、content 必填；question_ids / card_ids 可选。
+MESSAGE_FIELDS = ("role", "content", "question_ids", "card_ids")
 
 
 class QuestionNotFoundError(LookupError):
@@ -266,6 +282,42 @@ def get_question(question_id: int) -> dict:
     raise QuestionNotFoundError("没有编号为 {} 的题目。".format(question_id))
 
 
+def get_questions(question_ids: list) -> list:
+    """按传入编号的顺序读取一组题目（未收录的题目也能读到）。
+
+    对话恢复时，按助手消息里的 card_ids 一次性取回那一轮的所有卡片。
+
+    参数：
+        question_ids: 题号列表（list 或 tuple），例如 [17, 18]；空列表返回 []。
+                      里面的每个编号必须是 int。
+
+    返回：
+        list，按传入顺序排列的完整八字段题目，例如
+        [{"id": 17, "content": "...", ...}, {"id": 18, "content": "...", ...}]。
+        未收录（is_collected 为 False）的题目同样返回；重复的编号按出现次数重复返回。
+
+    异常：
+        TypeError：question_ids 不是 list/tuple，或其中某个编号不是 int。
+        QuestionNotFoundError：其中任意一个编号不存在（整体失败，不返回残缺列表）。
+
+    例子：
+        get_questions([18, 17])
+        -> [编号 18 的完整题目, 编号 17 的完整题目]（顺序按传入的 18、17）
+    """
+    if not isinstance(question_ids, (list, tuple)):
+        raise TypeError("question_ids 应为题号列表，例如 [17, 18]。")
+    checked = [_check_question_id(question_id) for question_id in question_ids]
+    with _LOCK:
+        data = _load(_bank_path())
+    by_id = {question["id"]: question for question in data["questions"]}
+    result = []
+    for question_id in checked:
+        if question_id not in by_id:
+            raise QuestionNotFoundError("没有编号为 {} 的题目。".format(question_id))
+        result.append(_normalize(by_id[question_id]))
+    return result
+
+
 def update_question(question_id: int, changes: dict) -> dict:
     """按编号修改题目中给出的字段，返回修改后的完整记录。
 
@@ -348,6 +400,117 @@ def list_questions() -> list:
     collected = [q for q in data["questions"] if q["is_collected"]]
     collected.sort(key=lambda q: q["id"])
     return [_normalize(q) for q in collected]
+
+
+def _conversation_path():
+    """返回当前对话文件路径；环境变量 CURRENT_CONVERSATION_PATH 给了就用它（自测用）。"""
+    override = os.environ.get("CURRENT_CONVERSATION_PATH", "").strip()
+    return Path(override) if override else DEFAULT_CONVERSATION_PATH
+
+
+def _normalize_message(message):
+    """校验一条对话消息，返回只含约定字段的新字典。
+
+    只允许四个字段：role、content（必填），question_ids、card_ids（可选，题号列表）。
+    出现别的字段就报错，避免把没约定的数据悄悄存进去或悄悄丢掉。
+    """
+    if not isinstance(message, dict):
+        raise ValueError("每条消息应为字典，例如 {\"role\": \"user\", \"content\": \"...\"}。")
+    unknown = [key for key in message if key not in MESSAGE_FIELDS]
+    if unknown:
+        raise ValueError("消息里出现了未约定的字段：{}；只允许 role、content、question_ids、card_ids。".format(
+            "、".join(str(key) for key in unknown)))
+    role = message.get("role")
+    if not isinstance(role, str) or not role.strip():
+        raise ValueError("消息的 role 应为非空字符串，如 \"user\" 或 \"assistant\"。")
+    content = message.get("content")
+    if not isinstance(content, str):
+        raise ValueError("消息的 content 应为字符串。")
+    result = {"role": role, "content": content}
+    for name in ("question_ids", "card_ids"):
+        if name in message and message[name] is not None:
+            ids = message[name]
+            if not isinstance(ids, list):
+                raise ValueError("消息的 {} 应为题号列表，例如 [17]。".format(name))
+            for question_id in ids:
+                if (isinstance(question_id, bool)
+                        or not isinstance(question_id, int) or question_id <= 0):
+                    raise ValueError("消息的 {} 里应都是正整数题号。".format(name))
+            result[name] = list(ids)
+    return result
+
+
+def _load_conversation(path):
+    """读取当前对话文件；还没保存过（文件不存在）返回 []，文件损坏或格式不对抛 ValueError。"""
+    if not path.exists():
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise ValueError("当前对话文件无法读取或内容已损坏：" + str(path)) from exc
+    if not isinstance(data, list):
+        raise ValueError("当前对话文件格式不对：" + str(path))
+    try:
+        return [_normalize_message(item) for item in data]
+    except (TypeError, ValueError) as exc:
+        raise ValueError("当前对话文件里的消息格式不对：" + str(path)) from exc
+
+
+def save_current_conversation(messages: list) -> None:
+    """保存当前对话（整段覆盖），重新打开网页时由 load_current_conversation() 读回。
+
+    与 conversation_log.py 的 save_conversation() 不同：那个是追加写的测试日志
+    conversations.jsonl；这里只保留“当前这一段对话”的最新状态，存在
+    data/current_conversation.json。
+
+    参数：
+        messages: list，按对话顺序排列的消息，每条是字典：
+            {"role": "user", "content": "..."}，可带 "question_ids": [17]（学生引用的题号）；
+            {"role": "assistant", "content": "..."}，可带 "card_ids": [17, 18]（AI 新卡片的题号）。
+            每条只允许 role、content、question_ids、card_ids 四个字段；role、content 必填。
+
+    返回：
+        None。每次调用都用本次传入的整段消息覆盖旧记录。
+
+    异常：
+        TypeError：messages 不是 list。
+        ValueError：某条消息不是字典、缺 role/content、出现未约定字段、
+                    或 question_ids / card_ids 不是正整数列表。
+                    校验失败时不会改动已保存的对话。
+
+    例子：
+        save_current_conversation([
+            {"role": "user", "content": "求 (2x+1)³ 的导数"},
+            {"role": "assistant", "content": "先对外层求导……", "card_ids": [17]},
+        ])
+        -> 写入 data/current_conversation.json，load_current_conversation() 原样读回这两条
+    """
+    if not isinstance(messages, list):
+        raise TypeError("messages 应为消息列表。")
+    # 先把整段都校验完，再一次性覆盖写；中途有错，旧对话保持原样。
+    clean = [_normalize_message(message) for message in messages]
+    with _LOCK:
+        _save(_conversation_path(), clean)
+
+
+def load_current_conversation() -> list:
+    """读取当前对话的消息列表；首次打开（还没保存过）返回 []。
+
+    返回：
+        list，与最近一次 save_current_conversation(messages) 传入的消息顺序和字段一致，例如
+        [{"role": "user", "content": "..."},
+         {"role": "assistant", "content": "...", "card_ids": [17]},
+         {"role": "user", "content": "...", "question_ids": [17]}]。
+
+    异常：
+        ValueError：对话文件无法读取或内容格式不对（不自动覆盖原文件）。
+
+    例子：
+        load_current_conversation()
+        -> []（还没保存过）或上次保存的整段消息
+    """
+    with _LOCK:
+        return _load_conversation(_conversation_path())
 
 
 if __name__ == "__main__":
@@ -516,7 +679,97 @@ if __name__ == "__main__":
         assert updated_old["id"] == 1 and updated_old["is_collected"] is True, updated_old
         print("  [通过] 旧记录补齐八字段、按已收录处理、编号保留，新题编号接着是 3")
 
+        print("== 12. 按一组编号读取：顺序、未收录、缺失编号 ==")
+        group_bank = os.path.join(temp_dir, "group.json")
+        group_conv = os.path.join(temp_dir, "group_conversation.json")
+        os.environ["QUESTION_BANK_PATH"] = group_bank
+        os.environ["CURRENT_CONVERSATION_PATH"] = group_conv
+        first_id = save_question("求 (2x+1)³ 的导数", is_collected=False)
+        second_id = save_question("解 3x+2=11", is_collected=False)
+        assert (first_id, second_id) == (1, 2), (first_id, second_id)
+        ordered = get_questions([2, 1])
+        assert [q["id"] for q in ordered] == [2, 1], ordered
+        assert all(set(q) == set(FIELDS) for q in ordered)
+        assert ordered[0]["is_collected"] is False and ordered[1]["is_collected"] is False
+        assert get_questions([]) == []
+        assert get_questions((1,)) == [get_question(1)]
+        for bad_ids in ("12", [True], [1, "2"], [1, None]):
+            try:
+                get_questions(bad_ids)
+            except TypeError:
+                continue
+            raise AssertionError("类型不对的编号集合没有被拒绝：" + repr(bad_ids))
+        for bad_ids in ([1, 999], [0]):
+            try:
+                get_questions(bad_ids)
+            except QuestionNotFoundError:
+                continue
+            raise AssertionError("含不存在的编号却没有报错：" + repr(bad_ids))
+        print("  [通过] [2,1] 按传入顺序返回两题（均未收录也能读）；空列表返回 []；非法编号被拒")
+
+        print("== 13. 当前对话：首次 []，保存后原样读回；校验失败不覆盖旧记录 ==")
+        assert load_current_conversation() == []
+        conversation = [
+            {"role": "user", "content": "求 (2x+1)³ 的导数，我算的是 3(2x+1)²。"},
+            {"role": "assistant", "content": "你求出了外层的导数。再看看括号里的式子对 x 求导是多少？", "card_ids": [1, 2]},
+            {"role": "user", "content": "再出一道同类型的题。", "question_ids": [2]},
+        ]
+        save_current_conversation(conversation)
+        assert load_current_conversation() == conversation
+        save_current_conversation([{"role": "user", "content": "新的开始"}])
+        saved = [{"role": "user", "content": "新的开始"}]
+        assert load_current_conversation() == saved
+        bad_conversations = [
+            "not a list",
+            [{"role": "user"}],
+            [{"role": "user", "content": 123}],
+            [{"role": "user", "content": "题", "extra": 1}],
+            [{"role": "user", "content": "题", "question_ids": "1"}],
+            [{"role": "user", "content": "题", "card_ids": [0]}],
+            [{"role": "", "content": "题"}],
+            [{"content": "缺 role"}],
+        ]
+        for bad in bad_conversations:
+            try:
+                save_current_conversation(bad)
+            except (TypeError, ValueError):
+                continue
+            raise AssertionError("非法对话没有被拒绝：" + repr(bad))
+        assert load_current_conversation() == saved, "非法保存改动了已保存的对话"
+        print("  [通过] 保存后逐字段一致；8 种非法输入被拒绝且旧对话未被覆盖")
+
+        print("== 14. 验收场景：一条回复关联两张卡，只收录第二张；重启后顺序不变 ==")
+        update_question(2, {"is_collected": True})
+        save_current_conversation([
+            {"role": "user", "content": "求 (2x+1)³ 的导数，我不会。"},
+            {"role": "assistant", "content": "先看外层……", "card_ids": [1, 2]},
+        ])
+        probe_conversation = (
+            "from question_bank import load_current_conversation, get_questions, list_questions;"
+            "messages = load_current_conversation();"
+            "cards = get_questions(messages[1]['card_ids']);"
+            "print(len(messages), messages[1].get('card_ids'));"
+            "print([(c['id'], c['is_collected']) for c in cards]);"
+            "print([q['id'] for q in list_questions()])"
+        )
+        result3 = subprocess.run(
+            [sys.executable, "-c", probe_conversation],
+            cwd=str(PROJECT_ROOT),
+            env=dict(os.environ, PYTHONIOENCODING="utf-8"),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
+        if result3.returncode != 0:
+            raise AssertionError("新进程读取失败：" + result3.stderr)
+        lines3 = result3.stdout.strip().splitlines()
+        assert lines3[0] == "2 [1, 2]", lines3
+        assert lines3[1] == "[(1, False), (2, True)]", lines3
+        assert lines3[2] == "[2]", lines3
+        print("  [通过] 重启后对话仍 2 条、card_ids 顺序 [1, 2]；两卡都能取回，列表只有已收录的 [2]")
+
         print("全部自测通过。")
     finally:
         os.environ.pop("QUESTION_BANK_PATH", None)
+        os.environ.pop("CURRENT_CONVERSATION_PATH", None)
         shutil.rmtree(temp_dir, ignore_errors=True)
