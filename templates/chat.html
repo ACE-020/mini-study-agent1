@@ -43,7 +43,7 @@
                 var(--bg);
         }
 
-        button, input { font: inherit; }
+        button, input, textarea { font: inherit; }
 
         .app {
             width: min(1180px, calc(100% - 32px));
@@ -406,6 +406,350 @@
             text-align: center;
         }
 
+        /* ============================================================
+           第二阶段第 2 周（周三至周五）：选题引用 + 可编辑题目卡片
+           ============================================================ */
+        body.modal-open { overflow: hidden; }
+
+        .selected-bar {
+            flex: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin: 0 18px 12px;
+            padding: 10px 12px;
+            border: 1px solid #c7d2fe;
+            border-radius: 12px;
+            background: #eef2ff;
+            color: #3730a3;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .selected-bar-text {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .selected-label {
+            margin-right: 6px;
+            font-weight: 700;
+        }
+
+        .clear-selection-btn {
+            flex: none;
+            padding: 4px 10px;
+            border: 1px solid #a5b4fc;
+            border-radius: 999px;
+            color: #4338ca;
+            background: #ffffff;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .clear-selection-btn:hover { background: #e0e7ff; }
+
+        .message-reference {
+            max-width: 100%;
+            padding: 4px 10px;
+            border-radius: 8px;
+            color: #4338ca;
+            background: #eef2ff;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .save-btn.saved:hover {
+            color: var(--success);
+            border-color: #6ee7b7;
+            background: #d1fae5;
+        }
+
+        /* 题库里的每个题目现在是一张可查看字段的小卡片 */
+        .bank-item {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 10px;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+        }
+
+        .bank-item.selected {
+            border-color: var(--primary);
+            background: #f8f7ff;
+            box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.12);
+        }
+
+        .bank-item-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .bank-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .collection-pill {
+            padding: 2px 8px;
+            border: 1px solid #a7f3d0;
+            border-radius: 999px;
+            color: var(--success);
+            background: #ecfdf5;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .parent-hint {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .bank-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .select-btn,
+        .edit-btn {
+            padding: 5px 10px;
+            border: 1px solid #c7d2fe;
+            border-radius: 999px;
+            color: var(--primary-dark);
+            background: #ffffff;
+            font-size: 12px;
+            line-height: 1.4;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+        }
+
+        .select-btn:hover,
+        .edit-btn:hover {
+            border-color: #a5b4fc;
+            background: #eef2ff;
+        }
+
+        .select-btn.active {
+            border-color: var(--primary);
+            color: #ffffff;
+            background: var(--primary);
+        }
+
+        .select-btn.active:hover {
+            border-color: var(--primary-dark);
+            background: var(--primary-dark);
+        }
+
+        .bank-details {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            padding-top: 8px;
+            border-top: 1px dashed var(--border);
+        }
+
+        .bank-field {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            font-size: 12.5px;
+            line-height: 1.55;
+        }
+
+        .bank-field-label {
+            flex: none;
+            width: 58px;
+            color: var(--muted);
+        }
+
+        .bank-field-value {
+            min-width: 0;
+            color: #4b5563;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .bank-field-value.empty-value {
+            color: #9ca3af;
+            font-style: italic;
+        }
+
+        .bank-field-value mjx-container[jax="SVG"][display="true"] {
+            max-width: 100%;
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+
+        /* 可编辑题目卡片的弹窗 */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(3px);
+        }
+
+        .card-modal {
+            display: flex;
+            flex-direction: column;
+            width: min(680px, 100%);
+            max-height: calc(100vh - 48px);
+            overflow: hidden;
+            border-radius: 20px;
+            background: #ffffff;
+            box-shadow: 0 30px 80px rgba(15, 23, 42, 0.3);
+        }
+
+        .card-modal-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 20px 24px 14px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .card-modal-head h2 {
+            margin: 0;
+            font-size: 19px;
+        }
+
+        .card-status {
+            margin: 5px 0 0;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .card-status.is-collected {
+            color: var(--success);
+            font-weight: 600;
+        }
+
+        .card-close-btn {
+            flex: none;
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 50%;
+            color: #4b5563;
+            background: #f3f4f6;
+            font-size: 22px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .card-close-btn:hover { background: #e5e7eb; }
+
+        .card-form {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            padding: 18px 24px 22px;
+            overflow-y: auto;
+        }
+
+        .card-message {
+            margin: 0;
+            padding: 9px 12px;
+            border-radius: 10px;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .card-message.error {
+            color: var(--danger);
+            border: 1px solid #fecaca;
+            background: #fef2f2;
+        }
+
+        .card-message.success {
+            color: var(--success);
+            border: 1px solid #a7f3d0;
+            background: #ecfdf5;
+        }
+
+        .card-field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            color: #374151;
+            font-size: 13px;
+        }
+
+        .card-field-label { font-weight: 600; }
+        .card-field-hint { color: var(--muted); font-weight: 400; font-size: 12px; }
+        .required { color: var(--danger); }
+
+        .card-input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 10px;
+            outline: none;
+            color: var(--text);
+            background: #ffffff;
+            font-size: 14px;
+            line-height: 1.65;
+            resize: vertical;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .card-input:focus {
+            border-color: #818cf8;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+        }
+
+        .card-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 4px;
+        }
+
+        .secondary-btn,
+        .card-save-btn {
+            padding: 10px 18px;
+            border: 1px solid transparent;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .secondary-btn {
+            color: #4b5563;
+            border-color: #d1d5db;
+            background: #ffffff;
+        }
+
+        .secondary-btn:hover:not(:disabled) { background: #f3f4f6; }
+
+        .card-save-btn {
+            color: #ffffff;
+            background: var(--primary);
+        }
+
+        .card-save-btn:hover:not(:disabled) { background: var(--primary-dark); }
+
+        .secondary-btn:disabled,
+        .card-save-btn:disabled,
+        .card-close-btn:disabled {
+            cursor: wait;
+            opacity: 0.6;
+        }
+
         @media (max-width: 850px) {
             .app { width: min(100% - 20px, 1180px); padding-top: 14px; }
             .brand h1 { font-size: 21px; }
@@ -422,6 +766,11 @@
             .panel-head { padding: 14px 16px; }
             .composer { padding: 12px 14px 14px; }
             .notice { margin-left: 12px; margin-right: 12px; }
+            .selected-bar { margin-left: 12px; margin-right: 12px; align-items: flex-start; flex-direction: column; }
+            .modal-backdrop { padding: 10px; }
+            .card-modal { max-height: calc(100vh - 20px); border-radius: 16px; }
+            .card-modal-head, .card-form { padding-left: 16px; padding-right: 16px; }
+            .bank-actions { width: 100%; }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -450,8 +799,15 @@
                 <div id="emptyChat" class="empty">
                     <strong>有什么数学题想问？</strong><br>
                     例如：“讲解怎样对 (2x+1)³ 求导”<br>
-                    每条消息旁都可以“存为题目”。
+                    每条消息旁都可以“存为题目”，点击后会打开可编辑的题目卡片。
                 </div>
+            </div>
+
+            <div id="selectedBar" class="selected-bar" hidden>
+                <div class="selected-bar-text">
+                    <span class="selected-label">当前引用题目</span><span id="selectedText"></span>
+                </div>
+                <button id="clearSelectionBtn" class="clear-selection-btn" type="button">取消选题</button>
             </div>
 
             <div id="notice" class="notice" role="alert" hidden></div>
@@ -478,10 +834,62 @@
     <p class="footer-note">题库保存在本地，刷新或重启后仍会保留。</p>
 </div>
 
+<div id="cardModal" class="modal-backdrop" hidden>
+    <section class="card-modal" role="dialog" aria-modal="true" aria-labelledby="cardModalTitle">
+        <div class="card-modal-head">
+            <div>
+                <h2 id="cardModalTitle">题目卡片</h2>
+                <p id="cardStatus" class="card-status">尚未保存</p>
+            </div>
+            <button id="cardCloseBtn" class="card-close-btn" type="button" aria-label="关闭题目卡片">×</button>
+        </div>
+
+        <form id="cardForm" class="card-form" novalidate>
+            <p id="cardMessage" class="card-message" role="alert" hidden></p>
+
+            <label class="card-field">
+                <span class="card-field-label">题干 <span class="required">*</span></span>
+                <textarea id="cardContent" class="card-input" rows="4"
+                          placeholder="请输入完整题目原文（必填）"></textarea>
+            </label>
+
+            <label class="card-field">
+                <span class="card-field-label">错误解答 <span class="card-field-hint">（选填）</span></span>
+                <textarea id="cardWrongAnswer" class="card-input" rows="2"
+                          placeholder="例如：3(2x+1)²"></textarea>
+            </label>
+
+            <label class="card-field">
+                <span class="card-field-label">错误原因 <span class="card-field-hint">（选填）</span></span>
+                <textarea id="cardErrorReason" class="card-input" rows="2"
+                          placeholder="例如：忘记乘内层导数"></textarea>
+            </label>
+
+            <label class="card-field">
+                <span class="card-field-label">知识点 <span class="card-field-hint">（选填，每行一个，也可用逗号分隔）</span></span>
+                <textarea id="cardKnowledgePoints" class="card-input" rows="2"
+                          placeholder="例如：复合函数求导、链式法则"></textarea>
+            </label>
+
+            <label class="card-field">
+                <span class="card-field-label">来源 <span class="card-field-hint">（选填）</span></span>
+                <input id="cardSource" class="card-input" type="text"
+                       placeholder="例如：练习册第 32 页第 6 题">
+            </label>
+
+            <div class="card-actions">
+                <button id="cardCancelBtn" class="secondary-btn" type="button">取消</button>
+                <button id="cardSaveBtn" class="card-save-btn" type="submit">保存并收录</button>
+            </div>
+        </form>
+    </section>
+</div>
+
 <script>
 (() => {
     "use strict";
 
+    // ==================== 1. 页面元素 ====================
     const msgList = document.getElementById("msgList");
     const emptyChat = document.getElementById("emptyChat");
     const chatForm = document.getElementById("chatForm");
@@ -493,14 +901,63 @@
     const refreshBtn = document.getElementById("refreshBtn");
     const connectionBadge = document.getElementById("connectionBadge");
 
-    // 只保存 user / assistant 消息，系统提示词由后端 new_conversation() 统一添加。
-    const state = { messages: [], sending: false };
+    // 当前选中的“再练题”引用条（一次只能选一道，可以取消/换题）
+    const selectedBar = document.getElementById("selectedBar");
+    const selectedText = document.getElementById("selectedText");
+    const clearSelectionBtn = document.getElementById("clearSelectionBtn");
+
+    // 可编辑题目卡片的弹窗和表单
+    const cardModal = document.getElementById("cardModal");
+    const cardTitle = document.getElementById("cardModalTitle");
+    const cardStatus = document.getElementById("cardStatus");
+    const cardMessage = document.getElementById("cardMessage");
+    const cardForm = document.getElementById("cardForm");
+    const cardContent = document.getElementById("cardContent");
+    const cardWrongAnswer = document.getElementById("cardWrongAnswer");
+    const cardErrorReason = document.getElementById("cardErrorReason");
+    const cardKnowledgePoints = document.getElementById("cardKnowledgePoints");
+    const cardSource = document.getElementById("cardSource");
+    const cardSaveBtn = document.getElementById("cardSaveBtn");
+    const cardCancelBtn = document.getElementById("cardCancelBtn");
+    const cardCloseBtn = document.getElementById("cardCloseBtn");
+
+    // ==================== 2. 状态 ====================
+    // state.messages：当前对话的历史。
+    //   role          "user" 或 "assistant"
+    //   content       消息原文
+    //   questionId    这条消息被保存成的题目编号（没有保存则为 null）
+    //   isCollected   这条消息是否已成功收录（只有后端确认后才为 true）
+    //   question_ids  可选。这条用户消息发送时引用的题库题目编号数组，本周最多一个。
+    //                 发给 /api/chat 时如果存在，后端的 study.py 会读取第一项并拼接题干/错因。
+    // state.sending     是否正在等 AI 回复
+    // state.questions   最近一次从 GET /api/questions 读回来的完整八字段题目
+    // state.selectedQuestionId  当前选题的题号；没有选题为 null
+    // state.savingCard  题目卡片是否正在提交保存
+    const state = {
+        messages: [],
+        sending: false,
+        questions: [],
+        selectedQuestionId: null,
+        savingCard: false
+    };
+
     let composing = false;
     const STORAGE_KEY = "mini-study-chat-messages-v1";
+    const SELECTED_KEY = "mini-study-selected-question-v1";
 
-    // MathJax 的排版是异步的。排一个队列，避免多条消息同时到达时互相抢占。
+    // MathJax 排版是异步的，用队列逐个排队。
     let mathQueue = Promise.resolve();
 
+    // 题目卡片编辑器当前正在编辑的题号：null 表示还没有保存过的新卡片，数字表示编辑已有题目。
+    let editingQuestionId = null;
+    // 记录这次卡片是从哪条消息的按钮打开的，首次保存成功后要回写那条消息的 questionId / isCollected。
+    let cardContext = null;
+    // 打开卡片前的按钮，关闭后把焦点还回去。
+    let cardReturnFocus = null;
+    // 用题号保存题库卡片的 DOM 引用，方便只更新选中样式而不重新渲染整张列表。
+    const bankRefs = new Map();
+
+    // ==================== 3. MathJax 公式排版 ====================
     function typesetMath(element) {
         if (!window.MathJax || typeof window.MathJax.typesetPromise !== "function") {
             return Promise.resolve();
@@ -519,15 +976,45 @@
         return mathQueue;
     }
 
+    // ==================== 4. sessionStorage：消息、保存状态、选题 ====================
+
+    // 把当前对话（包括每条消息的 question_id、已收录状态和引用题号）写入 sessionStorage。
     function saveMessages() {
         try {
-            // sessionStorage 只留在当前标签页：刷新不丢，关闭标签页后清空。
             sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state.messages));
         } catch (error) {
             console.warn("聊天记录保存到浏览器失败：", error);
         }
     }
 
+    // 单独保存当前选中的引用题目编号；没选时删除这个键。
+    function saveSelectedQuestion() {
+        try {
+            if (state.selectedQuestionId === null) {
+                sessionStorage.removeItem(SELECTED_KEY);
+            } else {
+                sessionStorage.setItem(SELECTED_KEY, String(state.selectedQuestionId));
+            }
+        } catch (error) {
+            console.warn("选题状态保存到浏览器失败：", error);
+        }
+    }
+
+    // 刷新后恢复当前选题（只恢复编号；题目内容每次仍从后端题库读取）。
+    function restoreSelectedQuestion() {
+        try {
+            const raw = sessionStorage.getItem(SELECTED_KEY);
+            const questionId = raw === null ? NaN : Number(raw);
+            state.selectedQuestionId = Number.isInteger(questionId) && questionId > 0
+                ? questionId
+                : null;
+        } catch (error) {
+            console.warn("读取选题状态失败：", error);
+            state.selectedQuestionId = null;
+        }
+    }
+
+    // 恢复当前标签页的聊天记录和每条消息的保存状态/引用题目。
     function restoreMessages() {
         let saved;
         try {
@@ -546,16 +1033,28 @@
                 message.content.trim()
             )
             .map((message) => {
+                // 已收录状态必须同时有正整数题号 + isCollected === true，缺一个就按未保存。
+                // 这也能兼容旧版缓存（没有这两个字段）以及损坏的数据。
                 const isCollected = Number.isInteger(message.questionId) &&
                     message.questionId > 0 &&
                     message.isCollected === true;
-                return {
+
+                const clean = {
                     role: message.role,
                     content: message.content,
-                    // 旧版缓存没有这两个字段，恢复后按“尚未存入题库”处理。
                     questionId: isCollected ? message.questionId : null,
                     isCollected: isCollected
                 };
+
+                // 引用的题号：只接受正整数。本周一次选一道，所以恢复时只保留第一个合法题号。
+                // 旧消息没有 question_ids 字段，就保持没有；不会把“当前选题”补到旧消息上。
+                if (Array.isArray(message.question_ids)) {
+                    const validId = message.question_ids.find((id) =>
+                        Number.isInteger(id) && id > 0
+                    );
+                    if (validId !== undefined) clean.question_ids = [validId];
+                }
+                return clean;
             });
 
         state.messages.forEach((message) => {
@@ -563,6 +1062,7 @@
         });
     }
 
+    // ==================== 5. 顶部状态和提示条 ====================
     function setConnection(connected) {
         connectionBadge.textContent = connected ? "后端已连接" : "后端未连接";
         connectionBadge.className = "badge " + (connected ? "badge-ok" : "badge-error");
@@ -580,6 +1080,7 @@
         notice.hidden = false;
     }
 
+    // ==================== 6. 通用请求 ====================
     async function requestJson(url, options = {}) {
         let response;
         try {
@@ -617,13 +1118,75 @@
         msgList.scrollTop = msgList.scrollHeight;
     }
 
-    function markSaved(button, questionId) {
-        button.classList.add("saved");
-        button.disabled = true;
-        button.textContent = "已存入题库 #" + questionId;
-        button.title = "这条消息已经存入题库，不会重复保存";
+    // ==================== 7. 选题 / 取消 / 换题 ====================
+    function getSelectedQuestion() {
+        return state.questions.find((question) => question.id === state.selectedQuestionId) || null;
     }
 
+    // 根据 state.selectedQuestionId 更新：顶部“当前引用题目”条、题库卡片高亮、按钮文字。
+    // 注意：这里只改“当前选题”的界面，不会修改 state.messages 里的任何历史消息。
+    function syncSelectionUI() {
+        const selected = getSelectedQuestion();
+
+        if (selected === null) {
+            selectedBar.hidden = true;
+            selectedText.textContent = "";
+            selectedText.title = "";
+        } else {
+            selectedBar.hidden = false;
+            selectedText.textContent = "#" + selected.id + " " +
+                selected.content.replace(/\s+/g, " ");
+            selectedText.title = selected.content;
+        }
+
+        for (const [questionId, refs] of bankRefs) {
+            const isSelected = questionId === state.selectedQuestionId;
+            if (isSelected) {
+                refs.item.classList.add("selected");
+                refs.selectBtn.classList.add("active");
+                refs.selectBtn.textContent = "取消选题";
+                refs.selectBtn.title = "取消引用这道题";
+            } else {
+                refs.item.classList.remove("selected");
+                refs.selectBtn.classList.remove("active");
+                refs.selectBtn.textContent = "选此题";
+                refs.selectBtn.title = "选为当前引用题目，发送时会带上 question_ids";
+            }
+        }
+    }
+
+    // 点“选此题”：未选时选中；选同一道题时取消；选另一道题时直接换成新题。
+    // 这个函数只改选题状态，不发送任何 /api/chat 请求，也不改历史消息。
+    function selectQuestion(questionId) {
+        if (state.selectedQuestionId === questionId) {
+            clearSelectedQuestion();
+            return;
+        }
+        if (!state.questions.some((question) => question.id === questionId)) return;
+
+        state.selectedQuestionId = questionId;
+        saveSelectedQuestion();
+        syncSelectionUI();
+    }
+
+    function clearSelectedQuestion() {
+        if (state.selectedQuestionId === null) return;
+        state.selectedQuestionId = null;
+        saveSelectedQuestion();
+        syncSelectionUI();
+    }
+
+    // ==================== 8. 消息气泡 ====================
+
+    // 已收录的按钮：只改样式和文字，不再禁用。点击它会打开这道题的编辑卡片。
+    // 只有首次 POST 成功、后端确认后才调用这个函数；刷新恢复也只对已确认的数据调用。
+    function markSaved(button, questionId) {
+        button.classList.add("saved");
+        button.textContent = "已收录 #" + questionId;
+        button.title = "这道题已收录，点击可以查看或编辑题目卡片";
+    }
+
+    // 创建一条消息的 DOM：标签、引用标签（如果有）、气泡、保存/编辑按钮。
     function appendMessage(message) {
         emptyChat.hidden = true;
 
@@ -642,14 +1205,27 @@
         saveBtn.type = "button";
         saveBtn.className = "save-btn";
         saveBtn.textContent = "存为题目";
-        saveBtn.title = "把这条消息的完整原文存入题库";
-        saveBtn.addEventListener("click", () => saveQuestion(message, saveBtn));
+        saveBtn.title = "打开可编辑的题目卡片";
+        saveBtn.addEventListener("click", () => openCardForMessage(message, saveBtn));
+
+        item.append(label);
+
+        // 如果这条消息发送时引用了题库题目，在气泡上方显示引用标记。
+        // 这里读取的是 message 自己携带的 question_ids，和“当前选题”无关。
+        if (Array.isArray(message.question_ids) && message.question_ids.length > 0) {
+            const reference = document.createElement("div");
+            reference.className = "message-reference";
+            reference.textContent = "引用题目 #" + message.question_ids.join("、");
+            item.appendChild(reference);
+        }
+
+        item.append(bubble, saveBtn);
+
+        // 只有已收录（后端确认过）的消息，按钮才显示“已收录 #编号”。
         if (message.isCollected && message.questionId !== null) {
-            // 刷新后恢复“已存入题库 #编号”，按钮保持禁用，不能重复保存。
             markSaved(saveBtn, message.questionId);
         }
 
-        item.append(label, bubble, saveBtn);
         msgList.appendChild(item);
         scrollToBottom();
         typesetMath(item).then(scrollToBottom);
@@ -680,6 +1256,7 @@
         sendBtn.textContent = busy ? "等待回复…" : "发送";
     }
 
+    // ==================== 9. 发送消息（含 question_ids 引用） ====================
     async function sendMessage() {
         if (state.sending) return;
 
@@ -700,6 +1277,12 @@
             questionId: null,
             isCollected: false
         };
+        // 只在“本轮新产生的用户消息”上附带当前选题。
+        // 切换选题时历史消息不动；旧消息保留它自己原来的 question_ids。
+        if (state.selectedQuestionId !== null) {
+            userMessage.question_ids = [state.selectedQuestionId];
+        }
+
         state.messages.push(userMessage);
         const userElement = appendMessage(userMessage);
         const pendingElement = appendPending();
@@ -708,13 +1291,17 @@
             const data = await requestJson("/api/chat", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                // 发送当前页面中的全部历史（包含本轮输入），不要把系统提示词或密钥发给后端。
-                // questionId、isCollected 只是浏览器里用于恢复按钮状态的字段，不发给后端。
                 body: JSON.stringify({
-                    messages: state.messages.map((message) => ({
-                        role: message.role,
-                        content: message.content
-                    }))
+                    // 只把 role / content，以及历史消息原有的 question_ids 发给后端。
+                    // questionId、isCollected 只是浏览器内部恢复按钮状态用，不发给后端。
+                    // 本轮 userMessage 的 question_ids 会被 D 的 study.py 读到，用来附上题干和错因。
+                    messages: state.messages.map((message) => {
+                        const clean = { role: message.role, content: message.content };
+                        if (Array.isArray(message.question_ids) && message.question_ids.length > 0) {
+                            clean.question_ids = message.question_ids.slice(0, 1);
+                        }
+                        return clean;
+                    })
                 })
             });
 
@@ -734,7 +1321,7 @@
             saveMessages();
             setConnection(true);
         } catch (error) {
-            // 本轮失败：撤销这条未得到回复的用户消息，恢复输入框，避免下一轮携带不完整的对话。
+            // 失败回滚：撤销这条没有回复的用户消息，保留输入，避免下一轮历史不完整。
             pendingElement.remove();
             state.messages.pop();
             userElement.remove();
@@ -752,14 +1339,38 @@
         }
     }
 
+    // ==================== 10. 题库列表：显示完整字段，支持选此题 / 编辑 ====================
+    function createBankField(label, value) {
+        const wrapper = document.createElement("div");
+        wrapper.className = "bank-field";
+
+        const labelEl = document.createElement("span");
+        labelEl.className = "bank-field-label";
+        labelEl.textContent = label;
+
+        const valueEl = document.createElement("span");
+        valueEl.className = "bank-field-value";
+        if (typeof value === "string" && value.trim()) {
+            valueEl.textContent = value;
+        } else {
+            valueEl.textContent = "未填写";
+            valueEl.classList.add("empty-value");
+        }
+
+        wrapper.append(labelEl, valueEl);
+        return wrapper;
+    }
+
     function renderQuestions(questions) {
         bankList.replaceChildren();
+        bankRefs.clear();
 
         if (questions.length === 0) {
             const emptyItem = document.createElement("li");
             emptyItem.className = "bank-empty";
-            emptyItem.textContent = "题库还是空的。在聊天消息旁点击“存为题目”，它会出现在这里。";
+            emptyItem.textContent = "题库还是空的。在聊天消息旁点击“存为题目”，会打开题目卡片，保存后会出现在这里。";
             bankList.appendChild(emptyItem);
+            syncSelectionUI();
             return;
         }
 
@@ -768,18 +1379,75 @@
             item.className = "bank-item";
             item.dataset.questionId = String(question.id);
 
+            const head = document.createElement("div");
+            head.className = "bank-item-head";
+
+            const meta = document.createElement("div");
+            meta.className = "bank-meta";
+
             const idBadge = document.createElement("span");
             idBadge.className = "bank-id";
             idBadge.textContent = "#" + question.id;
+            meta.appendChild(idBadge);
+
+            // 只有后端返回 is_collected=true 的题目才会在列表里。这里显示“已收录”来自后端数据。
+            const collectedPill = document.createElement("span");
+            collectedPill.className = "collection-pill";
+            collectedPill.textContent = question.is_collected === false ? "未收录" : "已收录";
+            meta.appendChild(collectedPill);
+
+            // 变式题会带 parent_id（直接来源的原题编号），普通原题为 null。
+            if (question.parent_id !== null && question.parent_id !== undefined) {
+                const parentHint = document.createElement("span");
+                parentHint.className = "parent-hint";
+                parentHint.textContent = "变式来源 #" + question.parent_id;
+                meta.appendChild(parentHint);
+            }
+
+            const actions = document.createElement("div");
+            actions.className = "bank-actions";
+
+            // 选此题：只影响当前引用题目，不触发模型请求；再点一次或点顶部“取消选题”可取消。
+            const selectBtn = document.createElement("button");
+            selectBtn.type = "button";
+            selectBtn.className = "select-btn";
+            selectBtn.textContent = "选此题";
+            selectBtn.addEventListener("click", () => selectQuestion(question.id));
+
+            // 编辑：打开已有题目的可编辑卡片，保存时使用 PATCH /api/questions/<id>。
+            const editBtn = document.createElement("button");
+            editBtn.type = "button";
+            editBtn.className = "edit-btn";
+            editBtn.textContent = "编辑";
+            editBtn.addEventListener("click", () => openCardForQuestion(question, editBtn));
+
+            actions.append(selectBtn, editBtn);
+            head.append(meta, actions);
 
             const content = document.createElement("p");
             content.className = "bank-content";
             content.textContent = question.content;
 
-            item.append(idBadge, content);
+            const details = document.createElement("div");
+            details.className = "bank-details";
+            details.appendChild(createBankField("错误解答", question.wrong_answer));
+            details.appendChild(createBankField("错误原因", question.error_reason));
+            const points = Array.isArray(question.knowledge_points)
+                ? question.knowledge_points.join("、")
+                : "";
+            details.appendChild(createBankField("知识点", points));
+            if (typeof question.source === "string" && question.source.trim()) {
+                details.appendChild(createBankField("来源", question.source));
+            }
+
+            item.append(head, content, details);
             bankList.appendChild(item);
+
+            bankRefs.set(question.id, { item: item, selectBtn: selectBtn, editBtn: editBtn });
         });
 
+        // 根据当前选题高亮题目卡片、更新按钮文字和顶部引用条，然后排版公式。
+        syncSelectionUI();
         typesetMath(bankList);
     }
 
@@ -793,6 +1461,16 @@
                 throw new Error("题库数据格式不正确");
             }
 
+            // 题库每次从后端取；state.questions 只保留这次 GET 的结果。
+            state.questions = questions;
+
+            // 如果 sessionStorage 里记住的选题已经不在题库里（比如数据变了），清掉它。
+            if (state.selectedQuestionId !== null &&
+                !questions.some((question) => question.id === state.selectedQuestionId)) {
+                state.selectedQuestionId = null;
+                saveSelectedQuestion();
+            }
+
             renderQuestions(questions);
             bankStatus.textContent = questions.length > 0
                 ? "共 " + questions.length + " 道题"
@@ -800,6 +1478,9 @@
             setConnection(true);
         } catch (error) {
             bankList.replaceChildren();
+            bankRefs.clear();
+            state.questions = [];
+            syncSelectionUI();
             bankStatus.textContent = "加载失败：" + error.message;
             if (error.isNetworkError) setConnection(false);
         } finally {
@@ -807,44 +1488,237 @@
         }
     }
 
-    async function saveQuestion(message, button) {
-        if (button.disabled || message.isCollected) return;
+    // ==================== 11. 可编辑题目卡片（新建 POST / 修改 PATCH） ====================
+    function setCardMessage(text, type = "error") {
+        if (!text) {
+            cardMessage.hidden = true;
+            cardMessage.textContent = "";
+            cardMessage.className = "card-message";
+            return;
+        }
+        cardMessage.textContent = text;
+        cardMessage.className = "card-message " + type;
+        cardMessage.hidden = false;
+    }
 
-        const originalText = button.textContent;
-        button.disabled = true;
-        button.textContent = "保存中…";
-        showNotice("");
-
-        try {
-            const result = await requestJson("/api/questions", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ content: message.content })
-            });
-
-            if (!result || typeof result.id !== "number") {
-                throw new Error("后端没有返回题目编号");
-            }
-
-            // 后端确认保存成功后，把收录状态和题号同时写回消息并持久化到 sessionStorage。
-            message.questionId = result.id;
-            message.isCollected = true;
-            markSaved(button, result.id);
-            saveMessages();
-            showNotice("已存入题库，编号 #" + result.id + "。", "success");
-            setConnection(true);
-
-            // 保存成功后重新从后端读取列表，确保显示的是真正持久化的数据。
-            await loadQuestions();
-        } catch (error) {
-            button.disabled = false;
-            button.textContent = originalText;
-            showNotice("保存失败：" + error.message +
-                (error.isNetworkError ? "" : "。请查看后端终端的报错信息。"));
-            if (error.isNetworkError) setConnection(false);
+    // 卡片顶部状态：只有后端确认成功以后，才由调用方传入带题号的已收录状态。
+    function updateCardMeta(questionId, isCollected) {
+        if (questionId === null) {
+            cardTitle.textContent = "新建题目卡片";
+            cardStatus.textContent = "尚未保存";
+            cardStatus.className = "card-status";
+            cardSaveBtn.textContent = "保存并收录";
+        } else {
+            cardTitle.textContent = "题目卡片 #" + questionId;
+            cardStatus.textContent = isCollected
+                ? "已收录 #" + questionId
+                : "未收录 #" + questionId;
+            cardStatus.className = "card-status" + (isCollected ? " is-collected" : "");
+            cardSaveBtn.textContent = "保存修改";
         }
     }
 
+    function fillCardForm(question) {
+        cardContent.value = question.content || "";
+        cardWrongAnswer.value = question.wrong_answer || "";
+        cardErrorReason.value = question.error_reason || "";
+        cardKnowledgePoints.value = Array.isArray(question.knowledge_points)
+            ? question.knowledge_points.join("\n")
+            : "";
+        cardSource.value = question.source || "";
+    }
+
+    // 统一打开卡片：
+    //   questionId === null 表示新题目（保存用 POST，保存后才知道编号）
+    //   questionId 是数字表示已有题目（再次修改用 PATCH /api/questions/<id>）
+    function openCard(questionId, data, context) {
+        editingQuestionId = questionId;
+        cardContext = context || null;
+        fillCardForm(data);
+        updateCardMeta(questionId, questionId !== null && data.is_collected === true);
+        setCardMessage("");
+        cardReturnFocus = context && context.button ? context.button : null;
+
+        cardModal.hidden = false;
+        document.body.classList.add("modal-open");
+        cardContent.focus();
+    }
+
+    // 从题库列表的“编辑”按钮打开已有题目。
+    function openCardForQuestion(question, button) {
+        openCard(question.id, question, { button: button || null });
+    }
+
+    // 从某条消息的“存为题目/已收录”按钮打开卡片：
+    //   - 这条消息还没保存过：题干预填消息原文，其他字段为空，保存走 POST；
+    //   - 这条消息已经保存过：用 questionId 去找题库中的完整记录，保存走 PATCH，题号不变。
+    async function openCardForMessage(message, button) {
+        if (message.isCollected && message.questionId !== null) {
+            let question = state.questions.find((item) => item.id === message.questionId);
+            if (!question) {
+                await loadQuestions();
+                question = state.questions.find((item) => item.id === message.questionId);
+            }
+            if (!question) {
+                showNotice("没有找到这条消息对应的题目卡片，请先点题库的“刷新”后再试。");
+                return;
+            }
+            openCard(question.id, question, { message: message, button: button });
+            return;
+        }
+
+        openCard(null, {
+            content: message.content,
+            wrong_answer: null,
+            error_reason: null,
+            knowledge_points: [],
+            source: null
+        }, { message: message, button: button });
+    }
+
+    function closeCard() {
+        if (state.savingCard) return;
+        cardModal.hidden = true;
+        document.body.classList.remove("modal-open");
+        editingQuestionId = null;
+        cardContext = null;
+        if (cardReturnFocus) {
+            cardReturnFocus.focus();
+            cardReturnFocus = null;
+        }
+    }
+
+    function readOptionalText(input) {
+        const value = input.value.trim();
+        return value === "" ? null : value;
+    }
+
+    // 知识点输入框：每行一个，也允许用中文/英文逗号、顿号、分号分隔。
+    // 返回字符串数组；去空格、去空项、去重复项，未填写时返回 []。
+    function parseKnowledgePoints(text) {
+        const seen = new Set();
+        const result = [];
+        text.split(/[\n,，、;；]+/).forEach((part) => {
+            const value = part.trim();
+            if (value && !seen.has(value)) {
+                seen.add(value);
+                result.push(value);
+            }
+        });
+        return result;
+    }
+
+    // 组装发给后端的可编辑字段。
+    // 不发送 id、is_collected、parent_id：编号和收录状态由后端管理，普通手动题 parent_id 为 null。
+    function buildCardPayload() {
+        return {
+            content: cardContent.value,
+            wrong_answer: readOptionalText(cardWrongAnswer),
+            error_reason: readOptionalText(cardErrorReason),
+            knowledge_points: parseKnowledgePoints(cardKnowledgePoints.value),
+            source: readOptionalText(cardSource)
+        };
+    }
+
+    async function handleCardSubmit(event) {
+        event.preventDefault();
+        if (state.savingCard) return;
+
+        // 题干必填，空题干不发给后端，保留用户已输入的其他字段。
+        if (!cardContent.value.trim()) {
+            setCardMessage("题干不能为空，请输入题目原文。");
+            cardContent.focus();
+            return;
+        }
+
+        const payload = buildCardPayload();
+        const isNewQuestion = editingQuestionId === null;
+
+        state.savingCard = true;
+        cardSaveBtn.disabled = true;
+        cardCancelBtn.disabled = true;
+        cardCloseBtn.disabled = true;
+        cardSaveBtn.textContent = "保存中…";
+        setCardMessage("");
+
+        try {
+            if (isNewQuestion) {
+                // 第一次保存：POST /api/questions，后端返回 {id: 新编号}。
+                const result = await requestJson("/api/questions", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!result || typeof result.id !== "number") {
+                    throw new Error("后端没有返回题目编号");
+                }
+
+                // 后端确认成功：记住题号，同一张卡片下一次保存就改走 PATCH，不再 POST。
+                editingQuestionId = result.id;
+                updateCardMeta(result.id, true);
+
+                // 如果卡片是从聊天消息打开的，把编号和已收录状态回写到那条消息并保存。
+                if (cardContext && cardContext.message) {
+                    cardContext.message.questionId = result.id;
+                    cardContext.message.isCollected = true;
+                    if (cardContext.button) {
+                        markSaved(cardContext.button, result.id);
+                    }
+                    saveMessages();
+                }
+
+                setCardMessage("已收录，题目编号 #" + result.id + "。", "success");
+                setConnection(true);
+
+                // 重新从后端读取完整题库：八字段内容、其他题目和选中状态都以 GET 结果为准。
+                await loadQuestions();
+            } else {
+                // 再次修改：PATCH /api/questions/<当前题号>，只提交可编辑字段，题号不变。
+                const currentId = editingQuestionId;
+                const updated = await requestJson("/api/questions/" + currentId, {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!updated || typeof updated.id !== "number") {
+                    throw new Error("后端没有返回有效的题目记录");
+                }
+                if (updated.id !== currentId) {
+                    throw new Error("后端返回的题号与正在编辑的题号不一致");
+                }
+
+                // 先用后端返回的完整记录更新内存里的题库，再重新 GET 确认最新状态。
+                const index = state.questions.findIndex((question) => question.id === currentId);
+                if (index >= 0) {
+                    state.questions[index] = updated;
+                } else {
+                    state.questions.push(updated);
+                }
+                updateCardMeta(currentId, updated.is_collected === true);
+                renderQuestions(state.questions);
+                syncSelectionUI();
+                setCardMessage("修改已保存，题目仍为 #" + currentId + "。", "success");
+                setConnection(true);
+
+                await loadQuestions();
+            }
+        } catch (error) {
+            // 失败时保留卡片里已经填写的所有内容，不关闭卡片，也不把状态改成已收录。
+            setCardMessage("保存失败：" + error.message +
+                (error.isNetworkError ? "" : "。请查看后端终端的报错信息。"));
+            if (error.isNetworkError) setConnection(false);
+        } finally {
+            state.savingCard = false;
+            cardSaveBtn.disabled = false;
+            cardCancelBtn.disabled = false;
+            cardCloseBtn.disabled = false;
+            cardSaveBtn.textContent = editingQuestionId === null ? "保存并收录" : "保存修改";
+        }
+    }
+
+    // ==================== 12. 事件绑定 ====================
     chatForm.addEventListener("submit", (event) => {
         event.preventDefault();
         sendMessage();
@@ -861,13 +1735,31 @@
 
     refreshBtn.addEventListener("click", loadQuestions);
 
+    // 顶部引用条的“取消选题”：只清掉当前选题，不改历史消息。
+    clearSelectionBtn.addEventListener("click", clearSelectedQuestion);
+
+    // 卡片弹窗的表单和按钮
+    cardForm.addEventListener("submit", handleCardSubmit);
+    cardCancelBtn.addEventListener("click", closeCard);
+    cardCloseBtn.addEventListener("click", closeCard);
+    cardModal.addEventListener("click", (event) => {
+        if (event.target === cardModal) closeCard();
+    });
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !cardModal.hidden) closeCard();
+    });
+
+    // ==================== 13. 启动 ====================
     function init() {
+        // 先恢复当前标签页的聊天消息（含每条消息的已收录状态、引用题号），再恢复当前选题。
         restoreMessages();
+        restoreSelectedQuestion();
+        syncSelectionUI();
+        // 题库每次重新向后端读取；成功后会把选中的题目内容显示出来。
         loadQuestions();
         chatInput.focus();
     }
 
-    // defer 的 MathJax 脚本会在 DOMContentLoaded 之前执行完，等它就绪后再加载题库并排版公式。
     if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", init, { once: true });
     } else {
