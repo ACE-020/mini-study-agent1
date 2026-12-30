@@ -1414,11 +1414,12 @@
             selectBtn.textContent = "选此题";
             selectBtn.addEventListener("click", () => selectQuestion(question.id));
 
-            // 编辑：打开已有题目的可编辑卡片，保存时使用 PATCH /api/questions/<id>。
+            // 修改题目：打开已有题目的可编辑卡片，保存时使用 PATCH /api/questions/<id>。
             const editBtn = document.createElement("button");
             editBtn.type = "button";
             editBtn.className = "edit-btn";
-            editBtn.textContent = "编辑";
+            editBtn.textContent = "修改题目";
+            editBtn.title = "修改错误答案、错因、知识点、来源或题干";
             editBtn.addEventListener("click", () => openCardForQuestion(question, editBtn));
 
             actions.append(selectBtn, editBtn);
