@@ -1,5 +1,6 @@
 #include <Arduino.h>  // 引入 Arduino 核心
 #include <lcdgfx.h>  // 引入 OLED 驱动库
+#include "button.h"  // 引入按键配置表 BUTTONS
 
 DisplaySSD1325_128x64_SPI oled(14, {0, 10, 9, 8000000, 12, 11});  // 按指南引脚初始化屏幕
 uint8_t frames[16][4096];  // 最多 16 帧 4bpp 缓存，共占 64 KB RAM
@@ -7,29 +8,33 @@ uint8_t FRAME = 0;  // 视频帧数，0 表示还没从串口收到
 int got = 0;  // 已经收到的帧数
 int current = 0;  // 当前播放的帧号
 bool playing = false;  // false=接收中，true=循环播放中
-const uint8_t BUTTON_PIN = 15;  // 按钮引脚：GPIO15（按钮另一端接 GND）
-const unsigned long BUTTON_DEBOUNCE_MS = 50;  // 消抖时间：原始电平要连续 50 ms 不变才算数
-bool buttonIsDown = false;  // 按钮已经确认的稳定状态：true=按下
-bool buttonRawDown = false;  // 最近一次读到的原始电平对应的状态
-unsigned long buttonRawChangeMs = 0;  // 原始电平最近一次变化的时刻
+bool buttonIsDown[BUTTON_COUNT] = {};  // 每个按键已经确认的稳定状态：true=按下
+bool buttonRawDown[BUTTON_COUNT] = {};  // 每个按键最近一次读到的原始电平对应的状态
+unsigned long buttonRawChangeMs[BUTTON_COUNT] = {};  // 每个按键原始电平最近一次变化的时刻
 
-void checkButton() {  // 检测按钮，按下时只通过串口向电脑发一条消息，不影响播放
-  bool rawDown = (digitalRead(BUTTON_PIN) == LOW);  // 内部上拉，按下时读到低电平
-  if (rawDown != buttonRawDown) {  // 原始电平刚变化（可能是抖动），从现在起重新计时
-    buttonRawDown = rawDown;  // 记录这次的原始电平
-    buttonRawChangeMs = millis();  // 记录变化时刻
-    return;  // 还没稳定，直接返回
-  }  // 原始电平变化处理结束
-  if (rawDown != buttonIsDown && millis() - buttonRawChangeMs >= BUTTON_DEBOUNCE_MS) {  // 新电平已连续保持 50 ms 不变
-    buttonIsDown = rawDown;  // 确认稳定状态真的改变了
-    if (buttonIsDown) {  // 只在“松开 -> 按下”这一下发送，松开和一直按住都不发
-      Serial.println("BUTTON");  // 向电脑发送消息（可改成自己想要的内容）
-    }  // 按下处理结束
-  }  // 稳定状态判断结束
+void checkButton() {  // 按 button.h 的配置逐个检测按键，确认按下时通过串口发送对应信号，不影响播放
+  unsigned long now = millis();  // 本次检查共用一个时间戳
+  for (size_t i = 0; i < BUTTON_COUNT; i++) {  // 遍历配置表里的每个按键
+    const ButtonConfig& button = BUTTONS[i];  // 取出当前按键的配置
+    bool rawDown = (digitalRead(button.pin) == button.activeLevel);  // 读到配置的触发电平就表示按下
+    if (rawDown != buttonRawDown[i]) {  // 原始电平刚变化（可能是抖动），从现在起重新计时
+      buttonRawDown[i] = rawDown;  // 记录这次的原始电平
+      buttonRawChangeMs[i] = now;  // 记录变化时刻
+      continue;  // 还没稳定，直接检查下一个按键
+    }  // 原始电平变化处理结束
+    if (rawDown != buttonIsDown[i] && now - buttonRawChangeMs[i] >= button.debounceMs) {  // 新电平已连续保持够久
+      buttonIsDown[i] = rawDown;  // 确认稳定状态真的改变了
+      if (buttonIsDown[i]) {  // 只在“松开 -> 按下”这一下发送，松开和一直按住都不发
+        Serial.println(button.signal);  // 通过串口发送配置表里这个按键对应的信号
+      }  // 按下处理结束
+    }  // 稳定状态判断结束
+  }  // 所有按键检查结束
 }  // checkButton 结束
 
 void setup() {  // 上电初始化
-  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 打开内部上拉，按钮未按下时为高电平
+  for (size_t i = 0; i < BUTTON_COUNT; i++) {  // 逐个初始化 button.h 里配置的按键
+    pinMode(BUTTONS[i].pin, BUTTONS[i].activeLevel == LOW ? INPUT_PULLUP : INPUT_PULLDOWN);  // 低电平有效用内部上拉，高电平有效用内部下拉
+  }  // 按键初始化结束
   Serial.begin(921600);  // 串口 921600 8N1，与 Python 一致
   oled.begin();  // 初始化 OLED
 
